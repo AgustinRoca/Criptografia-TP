@@ -117,7 +117,9 @@ byte_t ** getBlocks(FILE * file, size_t blockSize, size_t * blockQty){
             blocks[(*blockQty)][byteNumber] = newBlock[byteNumber];
         }
     }
-    for(size_t block = *blockQty + 1; block < (*blockQty) + ((*blockQty)%CHUNK); block++){
+    // Libero los bloques reservados que no se llegaron a usar
+    size_t allocated = (((*blockQty) + CHUNK - 1) / CHUNK) * CHUNK;
+    for(size_t block = *blockQty; block < allocated; block++){
         free(blocks[block]);
     }
     blocks = realloc(blocks, (*blockQty) * sizeof(*blocks));

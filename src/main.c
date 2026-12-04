@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <limits.h>
 #include "headers/utils.h"
 #include "headers/distribuir.h"
 #include "headers/recuperar.h"
@@ -43,13 +44,21 @@ int main(int argc, const char *argv[]) {
     }
 
     // Verificamos que el directorio exista
-    char directory_path[256];
-    if (getcwd(directory_path, sizeof(directory_path)) == NULL) {
-        perror("getcwd()");
+    char directory_path[PATH_MAX];
+    if (argv[4][0] == '/') {
+        directory_path[0] = '\0';
+    } else {
+        if (getcwd(directory_path, sizeof(directory_path)) == NULL) {
+            perror("getcwd()");
+            return -1;
+        }
+        strcat(directory_path, "/");
+    }
+    if (strlen(directory_path) + strlen(argv[4]) >= sizeof(directory_path)) {
+        printf("El path del directorio es demasiado largo\n");
         return -1;
     }
     struct stat sb;
-    strcat(directory_path, "/");
     strcat(directory_path, argv[4]);
     if (stat(directory_path, &sb) != 0 || !S_ISDIR(sb.st_mode)) {
         printf("El directorio provisto debe existir\n");
