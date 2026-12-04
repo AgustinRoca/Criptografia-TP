@@ -73,3 +73,5 @@ backupCamuflaje
 
 # Output
 decode/
+# Tests
+tests/tmp/

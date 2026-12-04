@@ -20,6 +20,10 @@ $(OBJECT_DIR)/%.o:$(SOURCE_DIR)/%.c $(INCLUDE_FILES)
 main:$(OBJECT_FILES)
 	$(CC) -o $(OUTPUT_FILE) $^ $(CFLAGS)
 
-.PHONY:clean
+test: main
+	sh tests/roundtrip.sh
+
+.PHONY: all main test clean
+
 clean:
 	rm -rf $(OUTPUT_FILE) $(OBJECT_DIR)
