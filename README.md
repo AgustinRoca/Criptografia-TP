@@ -1,26 +1,60 @@
-TP-Criptografia-y-Seguridad
-Grupo 6
+# Criptografia-TP
 
+Trabajo práctico de Criptografía y Seguridad (ITBA, primer cuatrimestre de 2021, grupo 6), escrito en C.
 
-COMPILACIÓN
-1) En la carpeta root, ejecutar 
-    make all
-Esto generará el ejecutable "ss"
+Implementa el esquema de secreto compartido (k, n) de Shamir sobre imágenes BMP de 8 bits por píxel: la imagen secreta
+se divide en bloques de k píxeles, cada bloque se toma como los coeficientes de un polinomio sobre GF(2^8) y su
+evaluación se oculta en bloques de 2x2 píxeles de n imágenes portadoras (sombras). Con k cualesquiera de las sombras se
+recupera la imagen. El informe está en `docs/informe.pdf`.
 
+Autores: Agustín Roca ([@AgustinRoca](https://github.com/AgustinRoca)), Ignacio Mendez
+([@ignmendez-99](https://github.com/ignmendez-99)) y [@gbarbieripederiva](https://github.com/gbarbieripederiva).
 
-CODIFICACIÓN
-Ejemplo: 
-    ./ss d imagenes/secreto.bmp 6 portadoras/
-. "d" significa que se va a distribuir el secreto hacia las imágenes portadoras.
-. "imagenes/secreto.bmp" es algún path hacia una imagen con extensión .bmp. Esta imagen será el secreto cuyos pixeles se distribuirán en las portadoras.
-. "6" es el número k que se usará para el esquema de Shamir (k,n). Este número k puede ser solamente 4, 5 ó 6.
-. "portadoras/" es el path hacia un directorio que debe contener al menos k imágenes con extensión .bmp. Estas k imágenes serán las portadoras en esta codificación.
+## Compilar
 
+Hace falta Linux o macOS, gcc o clang con soporte de C11 y `make`. El Makefile compila con AddressSanitizer.
 
-DECODIFICACIÓN
-Ejemplo:
-     ./ss r secreto.bmp 6 portadoras/
-. "r" significa que se va a recuperar el secreto de las imágenes portadoras.
-. "secreto.bmp" será el nombre del secreto que se recuperará con este comando. Es decir, se creará una nueva imagen "secreto.bmp".
-. "6" es el número k que se usará para el esquema de Shamir (k,n). Este número k puede ser solamente 4, 5 ó 6.
-. "portadoras/" es el path hacia un directorio que debe contener al menos k imágenes con extensión .bmp. Estas k imágenes son las que contienen el secreto a recuperar con este comando
+```bash
+make
+```
+
+Esto genera el ejecutable `ss`. `make test` distribuye y recupera un secreto generado al azar con k = 4, 5 y 6 y
+verifica que la imagen recuperada sea igual a la original (necesita `python3`).
+
+## Uso
+
+```bash
+./ss d secreto.bmp k directorio/
+./ss r secreto.bmp k directorio/
+./ss --help
+```
+
+- `d` distribuye la imagen `secreto.bmp` en las imágenes de `directorio/`. Las imágenes del directorio se modifican.
+- `r` recupera el secreto a partir de las imágenes de `directorio/` y lo guarda en `secreto.bmp`.
+- `k` es la cantidad mínima de sombras para recuperar el secreto y puede ser 4, 5 o 6.
+- `directorio/` debe contener sólo archivos `.bmp`, al menos k, de 8 bits por píxel y del mismo tamaño que el secreto.
+  n es la cantidad de imágenes del directorio.
+
+Ejemplo, con una imagen de 280x440 y sus portadoras en `color280x440/`:
+
+```bash
+./ss d Albert.bmp 4 color280x440/
+./ss r secreto.bmp 4 color280x440/
+```
+
+## Estructura
+
+- `src/main.c`: validación de parámetros.
+- `src/distribuir.c`, `src/recuperar.c`: distribución y recuperación del secreto.
+- `src/galois2_8.c`: aritmética en GF(2^8) con el polinomio x^8 + x^6 + x^5 + x + 1.
+- `src/utils.c`: lectura y escritura de BMP y manejo de directorios.
+- `tests/`: prueba de ida y vuelta.
+- `docs/informe.pdf`: informe del trabajo.
+
+## Estado
+
+Trabajo práctico terminado, sin mantenimiento.
+
+## Licencia
+
+[MIT](LICENSE)
