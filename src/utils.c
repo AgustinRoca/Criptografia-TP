@@ -43,7 +43,8 @@ int stringEndsWith(const char * str, const char * suffix) {
 
 int numberOfFilesInDirectory(const char * directoryPath) {
     size_t file_count;
-    freeFilePaths(getFilePathsInDirectory(directoryPath, &file_count), file_count);
+    char ** paths = getFilePathsInDirectory(directoryPath, &file_count);
+    freeFilePaths(paths, file_count);
     return (int) file_count;
 }
 
