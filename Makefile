@@ -22,6 +22,7 @@ main:$(OBJECT_FILES)
 
 test: main
 	sh tests/roundtrip.sh
+	sh tests/catedra.sh
 
 .PHONY: all main test clean
 
