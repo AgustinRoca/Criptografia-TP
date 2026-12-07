@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <errno.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <limits.h>
@@ -11,36 +12,40 @@
 
 #define MIN_K 4
 #define MAX_K 6
+#define MAX_CARRIERS 256 // X tiene que ser distinto en cada sombra, y es un byte
 
 // Prototypes
 static void showHelp();
 
 
 int main(int argc, const char *argv[]) {
-    if(argc == 2) {
-        if(strcmp(argv[1],"--help") == 0) {
-            showHelp();
-            return 0;
-        } else {
-            printf("Se esperan 4 parámetros.\nVease la opción --help para ver cómo invocar al programa.\n");
-            return -1;
-        }
+    if(argc == 2 && strcmp(argv[1],"--help") == 0) {
+        showHelp();
+        return EXIT_SUCCESS;
     }
     if(argc != 5) {
-        printf("Se esperan 4 parámetros.\nVease la opción --help para ver cómo invocar al programa.\n");
-        return -1;
+        fprintf(stderr, "Se esperan 4 parámetros.\nVease la opción --help para ver cómo invocar al programa.\n");
+        return EXIT_FAILURE;
     }
     // Tenemos los 4 parámetros
-    const int k = atoi(argv[3]);
-    if(k < MIN_K || k > MAX_K){
-        printf("K debe estar entre %d y %d\n", MIN_K, MAX_K);
-        return -1;
+    const int distribute = strcmp(argv[1], "d") == 0;
+    if(!distribute && strcmp(argv[1], "r") != 0) {
+        fprintf(stderr, "Mal uso del programa.\nVease la opción --help para ver cómo invocar al programa.\n");
+        return EXIT_FAILURE;
+    }
+
+    char * end;
+    errno = 0;
+    const long k = strtol(argv[3], &end, 10);
+    if(errno != 0 || end == argv[3] || *end != '\0' || k < MIN_K || k > MAX_K){
+        fprintf(stderr, "K debe ser un número entre %d y %d\n", MIN_K, MAX_K);
+        return EXIT_FAILURE;
     }
 
     // Verificamos que el archivo sea de extensión .bmp
     if(!stringEndsWith(argv[2], ".bmp")) {
-        printf("El nombre del archivo debe ser de formato \"nombre.bmp\"\n");
-        return -1;
+        fprintf(stderr, "El nombre del archivo debe ser de formato \"nombre.bmp\"\n");
+        return EXIT_FAILURE;
     }
 
     // Verificamos que el directorio exista
@@ -50,44 +55,46 @@ int main(int argc, const char *argv[]) {
     } else {
         if (getcwd(directory_path, sizeof(directory_path)) == NULL) {
             perror("getcwd()");
-            return -1;
+            return EXIT_FAILURE;
         }
         strcat(directory_path, "/");
     }
     if (strlen(directory_path) + strlen(argv[4]) >= sizeof(directory_path)) {
-        printf("El path del directorio es demasiado largo\n");
-        return -1;
+        fprintf(stderr, "El path del directorio es demasiado largo\n");
+        return EXIT_FAILURE;
     }
     struct stat sb;
     strcat(directory_path, argv[4]);
     if (stat(directory_path, &sb) != 0 || !S_ISDIR(sb.st_mode)) {
-        printf("El directorio provisto debe existir\n");
-        return -1;
+        fprintf(stderr, "El directorio provisto debe existir\n");
+        return EXIT_FAILURE;
     }
 
     // Verificamos que el directorio contenga k archivos
-    if(k > numberOfFilesInDirectory(directory_path)) {
-        printf("El directorio \"%s\" debe tener al menos %d archivos\n", argv[4], k);
-        return -1;
+    const int filesQty = numberOfFilesInDirectory(directory_path);
+    if(k > filesQty) {
+        fprintf(stderr, "El directorio \"%s\" debe tener al menos %ld archivos\n", argv[4], k);
+        return EXIT_FAILURE;
+    }
+    if(distribute && filesQty > MAX_CARRIERS) {
+        fprintf(stderr, "El directorio \"%s\" tiene %d archivos, y se pueden usar a lo sumo %d\n", argv[4], filesQty, MAX_CARRIERS);
+        return EXIT_FAILURE;
     }
 
     // Verificamos que todos los archivos sean de extensión .bmp
     if(!allFilesAreBmp(directory_path)) {
-        printf("Error: todos los archivos del directorio \"%s\" deben ser del tipo .bmp\n", argv[4]);
-        return -1;
+        fprintf(stderr, "Error: todos los archivos del directorio \"%s\" deben ser del tipo .bmp\n", argv[4]);
+        return EXIT_FAILURE;
     }
 
     // Ejecutamos distribuir() o recuperar() segun corresponda
-    if(strcmp(argv[1], "d") == 0) {
-        distribuir(argv[2], atoi(argv[3]), argv[4]);
-    } else if(strcmp(argv[1], "r") == 0) {
-        recuperar(argv[2], atoi(argv[3]), argv[4]);
+    if(distribute) {
+        distribuir(argv[2], (size_t) k, argv[4]);
     } else {
-        printf("Mal uso del programa.\nVease la opción --help para ver cómo invocar al programa.\n");
-        return -1;
+        recuperar(argv[2], (size_t) k, argv[4]);
     }
 
-    return 0;
+    return EXIT_SUCCESS;
 }
 
 static void showHelp() {
@@ -104,4 +111,3 @@ static void showHelp() {
     printf("2) Recuperar la imagen “secreto.bmp”, en un esquema (4,8) buscando imágenes en el directorio “color280x440/”\n");
     printf("\t./ss r secreto.bmp 4 color280x440/\n\n");
 }
-

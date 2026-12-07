@@ -1,6 +1,8 @@
 #ifndef RECUPERAR_H
 #define RECUPERAR_H
 
+#include <stddef.h>
+
 /**
  *
  * @param nombreImagenSecreta: Corresponde al nombre de un archivo de extensión .bmp.
@@ -10,6 +12,6 @@
                             secreto (en el caso de que se haya elegido la opción (d)), o donde están las imágenes que
                             contienen oculto el secreto ( en el caso de que se haya elegido la opción (r))
  */
-void recuperar(const char * nombreImagenSecreta, int k, const char *nombreDirectorio);
+void recuperar(const char * nombreImagenSecreta, size_t k, const char *nombreDirectorio);
 
 #endif //RECUPERAR_H

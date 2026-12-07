@@ -1,6 +1,8 @@
 #ifndef DISTRIBUIR_H
 #define DISTRIBUIR_H
 
+#include <stddef.h>
+
 /**
  *
  * @param nombreImagenSecreta: Corresponde al nombre de un archivo de extensión .bmp.
